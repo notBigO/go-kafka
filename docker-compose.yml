@@ -1,0 +1,96 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: wf_postgres
+    environment:
+      POSTGRES_USER: wf_user
+      POSTGRES_PASSWORD: wf_password
+      POSTGRES_DB: wf_builds
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - wf-network
+
+  redis:
+    image: redis:8
+    container_name: wf_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - wf-network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    container_name: wf_zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    networks:
+      - wf-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.9.1
+    container_name: wf_kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    depends_on:
+      - zookeeper
+    networks:
+      - wf-network
+
+  # wf-collect-client:
+  #   build:
+  #     context: ./wf-collect-client
+  #     dockerfile: Dockerfile
+  #   container_name: wf_collect_client
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     POSTGRES_HOST: postgres
+  #     POSTGRES_USER: wf_user
+  #     POSTGRES_PASSWORD: wf_password
+  #     POSTGRES_DB: wf_builds
+  #     REDIS_HOST: redis
+  #     KAFKA_BROKER: kafka:9092
+  #   depends_on:
+  #     - postgres
+  #     - redis
+  #     - kafka
+  #   networks:
+  #     - wf-network
+
+  # wf-code-builder:
+  #   build:
+  #     context: ./wf-code-builder
+  #     dockerfile: Dockerfile
+  #   container_name: wf_code_builder
+  #   environment:
+  #     POSTGRES_HOST: postgres
+  #     POSTGRES_USER: wf_user
+  #     POSTGRES_PASSWORD: wf_password
+  #     POSTGRES_DB: wf_builds
+  #     REDIS_HOST: redis
+  #     KAFKA_BROKER: kafka:9092
+  #   depends_on:
+  #     - postgres
+  #     - redis
+  #     - kafka
+  #   networks:
+  #     - wf-network
+
+volumes:
+  pgdata:
+
+networks:
+  wf-network:
+    driver: bridge
